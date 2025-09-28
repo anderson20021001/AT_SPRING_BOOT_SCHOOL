@@ -2,12 +2,13 @@ package com.example.school.controller;
 
 import com.example.school.dto.AuthRequest;
 import com.example.school.dto.AuthResponse;
-import com.example.school.entity.User;
-import com.example.school.repository.UserRepository;
+import com.example.school.entity.Professor;
+import com.example.school.repository.ProfessorRepository;
 import com.example.school.security.JwtUtil;
+import com.example.school.service.AuthService;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,44 +16,43 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/auth")
 public class AuthController {
 
-    private final AuthenticationManager authenticationManager;
-    private final JwtUtil jwtUtil;
-    private final UserRepository userRepository;
+    private final AuthService authService;
+    private final ProfessorRepository professorRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AuthController(AuthenticationManager authenticationManager,
-                          JwtUtil jwtUtil,
-                          UserRepository userRepository,
+    public AuthController(AuthService authService,
+                          ProfessorRepository professorRepository,
                           PasswordEncoder passwordEncoder) {
-        this.authenticationManager = authenticationManager;
-        this.jwtUtil = jwtUtil;
-        this.userRepository = userRepository;
+        this.authService = authService;
+        this.professorRepository = professorRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    // Endpoint de login
     @PostMapping("/login")
     public AuthResponse login(@RequestBody AuthRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
-        );
-
-        String token = jwtUtil.generateToken(authentication.getName());
-        return new AuthResponse(token);
+        return authService.login(request);
     }
 
-    // Endpoint de registro
     @PostMapping("/register")
     public String register(@RequestBody AuthRequest request) {
-        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
-            return "Usuário já existe!";
+        if (professorRepository.findByEmail(request.getUsername()).isPresent()) {
+            return "❌ Professor já existe!";
         }
 
-        User user = new User();
-        user.setUsername(request.getUsername());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        userRepository.save(user);
+        Professor professor = new Professor();
+        professor.setEmail(request.getUsername());
+        professor.setSenha(passwordEncoder.encode(request.getPassword()));
+        professor.setRole("ROLE_PROFESSOR");
+        professorRepository.save(professor);
 
-        return "Usuário registrado com sucesso!";
+        return "✅ Professor registrado com sucesso!";
+    }
+
+    @GetMapping("/me")
+    public String me(@AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            return "❌ Nenhum professor autenticado ou token inválido!";
+        }
+        return "Professor " + userDetails.getUsername() + " está autenticado no sistema ✅";
     }
 }

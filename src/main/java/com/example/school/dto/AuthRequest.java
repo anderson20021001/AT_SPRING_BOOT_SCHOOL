@@ -4,6 +4,16 @@ public class AuthRequest {
     private String username;
     private String password;
 
+    // Construtor vazio
+    public AuthRequest() {}
+
+    // Construtor com parâmetros (opcional)
+    public AuthRequest(String username, String password) {
+        this.username = username;
+        this.password = password;
+    }
+
+    // Getters e Setters
     public String getUsername() {
         return username;
     }

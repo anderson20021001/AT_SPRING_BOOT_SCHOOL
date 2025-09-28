@@ -1,13 +1,12 @@
 package com.example.school.service;
 
-import com.example.school.dto.LoginRequest;
-import com.example.school.dto.LoginResponse;
+import com.example.school.dto.AuthRequest;
+import com.example.school.dto.AuthResponse;
 import com.example.school.entity.Professor;
 import com.example.school.repository.ProfessorRepository;
 import com.example.school.security.JwtUtil;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -26,24 +25,18 @@ public class AuthService {
         this.professorRepository = professorRepository;
     }
 
-    /**
-     * Autentica o professor e retorna o token JWT
-     */
-    public LoginResponse login(LoginRequest request) {
+    public AuthResponse login(AuthRequest request) {
         // Autenticação
-        Authentication auth = authenticationManager.authenticate(
+        authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
         );
 
-        // Verifica se o professor existe
-        Professor professor = professorRepository.findAll().stream()
-                .filter(p -> p.getEmail().equals(request.getUsername()))
-                .findFirst()
+        // Busca professor pelo email
+        Professor professor = professorRepository.findByEmail(request.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("Professor não encontrado"));
 
         // Gera token JWT
-        String token = jwtUtil.generateToken(professor.getEmail());
-
-        return new LoginResponse(token);
+        String token = jwtUtil.generateToken(professor);
+        return new AuthResponse(token);
     }
 }

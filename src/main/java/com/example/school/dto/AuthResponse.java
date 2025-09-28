@@ -3,10 +3,12 @@ package com.example.school.dto;
 public class AuthResponse {
     private String token;
 
+    // Construtor com token
     public AuthResponse(String token) {
         this.token = token;
     }
 
+    // Getter e Setter
     public String getToken() {
         return token;
     }
